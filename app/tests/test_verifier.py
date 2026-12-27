@@ -190,9 +190,12 @@ class RunTests(Base):
         self.assertIn("done", self.res("bg")["out"])
 
     def test_a_timeout_also_ends_the_app_server_a_test_started(self):
-        self.add({"id": "srv", "group": "a", "file": "srv.py", "run": f"{PY} srv.py", "timeout": 6},
-                 {"srv.py": "import sys, time, pathlib\nfrom vkit import ui\nport = ui.free_port()\n"
-                            "with ui.server([sys.executable, '-m', 'http.server', str(port), '--bind', '127.0.0.1'], f'http://127.0.0.1:{port}/'):\n"
+        self.add({"id": "srv", "group": "a", "file": "srv.py", "run": f"{PY} srv.py", "timeout": 10},
+                 # not "python -m http.server": it looks up the host name first, which can outlast the timeout on a Mac
+                 {"app.py": "import http.server, socketserver, sys\n"
+                            "socketserver.TCPServer(('127.0.0.1', int(sys.argv[1])), http.server.SimpleHTTPRequestHandler).serve_forever()\n",
+                  "srv.py": "import sys, time, pathlib\nfrom vkit import ui\nport = ui.free_port()\n"
+                            "with ui.server([sys.executable, 'app.py', str(port)], f'http://127.0.0.1:{port}/'):\n"
                             "    pathlib.Path('port').write_text(str(port)); time.sleep(60)"})
         ts.run_test("proj", "srv")
         self.assertEqual(self.res("srv")["status"], "error")

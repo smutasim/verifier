@@ -66,8 +66,8 @@ and the projects on their own machine.
 
 ## Status
 
-Built with Claude Code, and used so far by one person on Windows. On Linux (Ubuntu) the board, the
-commands and the launcher have been tested, but not yet the page tests. The assistant instructions
+Built with Claude Code, and used so far by one person on Windows. On Linux (Ubuntu) the
+automated tests pass, page tests included. The assistant instructions
 follow the [AGENTS.md](https://agents.md) convention so other assistants can use them, but they have
 not been tried with other tools. The macOS launcher is included and has not been tried on a Mac.
 AI-judged tests call the `claude` command ([Claude Code](https://claude.com/claude-code)); without

@@ -8,10 +8,11 @@
         ...
 """
 import atexit, contextlib, functools, os, signal, socket, subprocess, sys, tempfile, threading, time, urllib.request, urllib.error
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from http.server import SimpleHTTPRequestHandler
 from io import BytesIO
 from pathlib import Path
 from vkit import skip, project_root, snapshot_mode
+from vkit.local import LocalServer
 
 
 class _Quiet(SimpleHTTPRequestHandler):
@@ -24,7 +25,7 @@ class _Quiet(SimpleHTTPRequestHandler):
 
 @contextlib.contextmanager
 def static(folder):
-    srv = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(_Quiet, directory=str(Path(folder).resolve())))
+    srv = LocalServer(("127.0.0.1", 0), functools.partial(_Quiet, directory=str(Path(folder).resolve())))
     srv.handle_error = lambda *a: None
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:

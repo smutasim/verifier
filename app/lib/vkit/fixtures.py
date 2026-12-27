@@ -9,9 +9,10 @@
     repo = fixtures.git_repo({"mod.py": "X = 1"})                      # committed throwaway repository
 """
 import contextlib, datetime, json, os, shutil, subprocess, sys, tempfile, threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from vkit import skip
+from vkit.local import LocalServer
 
 # EXIF tag numbers for the common camera fields. Values in tuples are written as RATIONAL, the way
 # cameras write them (Pillow writes plain floats as DOUBLE, which real EXIF readers treat differently).
@@ -122,7 +123,7 @@ def fake_server(routes):
             self.wfile.write(data)
         do_GET = do_POST = do_PUT = do_DELETE = do_PATCH = handle_any
 
-    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    srv = LocalServer(("127.0.0.1", 0), H)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
 
     class Info:
