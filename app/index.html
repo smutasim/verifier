@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verifier</title>
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--ink:#17202a;--mute:#5d6b7a;--line:#dde2e8;--accent:#2457c5;--onacc:#fff;--soft:#e8eefb;
+--pass:#17794a;--fail:#c4261d;--error:#a35f00;--known:#a35f00;--skip:#6d4fb3;--never:#7b8794;--run:#2457c5;--code:#f0f3f7;--warnbg:#fff4e0;--badbg:#fdecea}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1419;--card:#161d25;--ink:#e5ebf1;--mute:#8d9aa8;--line:#27323d;--accent:#7aa2ff;--onacc:#0e1419;--soft:#1a2740;
+--pass:#4cc38a;--fail:#ff7f74;--error:#eeb04a;--known:#eeb04a;--skip:#b49cf0;--never:#7f8b98;--run:#7aa2ff;--code:#0e1419;--warnbg:#2c2210;--badbg:#3a1714}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:14px/1.5 system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:7px;padding:6px 12px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent)}button:disabled{opacity:.45;cursor:default}
+button.pri{background:var(--accent);border-color:var(--accent);color:var(--onacc);font-weight:600}
+button.small{padding:3px 10px;font-size:13px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+select,input[type=search]{background:var(--card);border:1px solid var(--line);border-radius:7px;padding:6px 10px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px 48px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:16px 0 10px}
+h1{font-size:20px;margin:0;letter-spacing:.2px}
+.chip{font-size:12.5px;color:var(--mute)}
+.grow{flex:1}
+.banner{margin:8px 0;padding:10px 12px;border-radius:8px;background:var(--warnbg);color:var(--error);font-size:13.5px}
+.banner.bad{background:var(--badbg);color:var(--fail)}
+.banner ul{margin:4px 0 0;padding-left:20px}
+.banner details{margin-top:4px;color:var(--mute)}
+/* summary */
+.bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line);gap:2px}
+.bar i{display:block;min-width:4px}
+.flt{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.fb{border-radius:999px;padding:5px 12px;font-size:13px}
+.fb[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fb .n{opacity:.7;margin-left:4px}
+/* toolbar */
+.tools{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:space-between;margin:16px 0;padding:12px 14px;
+background:var(--card);border:1px solid var(--line);border-radius:10px}
+.runs{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.incs{display:flex;flex-direction:column;gap:4px}
+.inc{display:flex;gap:8px;align-items:flex-start;max-width:440px;font-size:13px;color:var(--mute);cursor:pointer}
+.inc input{margin-top:3px}.inc b{color:var(--ink)}
+.opts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:6px 12px}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--onacc)}
+/* groups and rows */
+.group{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:14px;overflow:hidden}
+.gh{display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;user-select:none}
+.gh h2{font-size:14.5px;margin:0}
+.gh .blurb{color:var(--mute);font-size:12.5px}
+.gh .n{color:var(--mute);font-size:12.5px;white-space:nowrap}
+.row{border-top:1px solid var(--line)}
+.rh{display:grid;grid-template-columns:112px minmax(0,1fr) auto 150px 64px;gap:10px;align-items:center;padding:9px 14px;cursor:pointer}
+.rh:hover{background:var(--bg)}
+.title{font-weight:600}
+.link,.link:hover{display:block;width:100%;background:none;border:0;border-radius:3px;padding:0;text-align:left}.gh .link{font-weight:inherit}.id{color:var(--mute);font-size:12px;font-family:ui-monospace,Consolas,monospace}
+.when{color:var(--mute);font-size:12px;text-align:right}.when .old{color:var(--error)}
+.pill{font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;text-align:center;border:1px solid currentColor;white-space:nowrap}
+.pass{color:var(--pass)}.fail{color:var(--fail)}.error{color:var(--error)}.never{color:var(--never)}.skip{color:var(--skip)}.known{color:var(--known)}
+.running,.queued{color:var(--run)}.queued{opacity:.7}
+.running{animation:pulse 1.2s ease-in-out infinite}@keyframes pulse{50%{opacity:.45}}
+@media(prefers-reduced-motion:reduce){.running{animation:none}}
+.tb{font-size:11px;font-weight:600;letter-spacing:.4px;padding:2px 7px;border-radius:5px;background:var(--soft);color:var(--accent);text-transform:uppercase}
+.tb.agentic{background:var(--warnbg);color:var(--error)}
+.tag{font-size:11px;font-weight:600;padding:0 6px;border-radius:5px;margin-left:6px;background:var(--warnbg);color:var(--error);vertical-align:1px}
+.tag.slow{background:var(--soft);color:var(--accent)}
+.hist{display:inline-flex;gap:2px;margin-left:8px;vertical-align:middle}
+.hist i{display:block;width:7px;height:7px;border-radius:2px;background:currentColor}
+.detail{padding:2px 14px 14px}
+.tabs{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
+.tabs button{border-radius:7px 7px 0 0;padding:3px 12px;font-size:13px}
+.tabs button.on{background:var(--accent);border-color:var(--accent);color:var(--onacc)}
+.desc{color:var(--mute);margin:0 0 8px}.summary{white-space:pre-wrap;margin:0}
+pre.code{margin:0;background:var(--code);border:1px solid var(--line);border-radius:7px;padding:10px;overflow:auto;
+max-height:460px;font:12.5px/1.5 ui-monospace,Consolas,monospace;tab-size:4}
+.ln{color:var(--mute);user-select:none;display:inline-block;width:3em;text-align:right;margin-right:12px}
+.meta{color:var(--mute);font-size:12.5px;margin:8px 0 0}
+.note{margin:8px 0 0;padding:8px 10px;border-radius:7px;background:var(--warnbg);color:var(--error);font-size:13px}
+.note.loud{background:var(--badbg);color:var(--fail);font-weight:600}
+.note button{margin-left:8px}
+.cases{margin:0 0 8px;font-size:13px}.cases ul{margin:4px 0 6px;padding-left:20px;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.shots a{display:block;color:var(--mute);font-size:12px;text-decoration:none}
+.shots img{display:block;width:100%;border:1px solid var(--line);border-radius:6px;background:var(--code)}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:28px;text-align:center;color:var(--mute)}
+code{background:var(--code);padding:1px 5px;border-radius:4px}
+@media(max-width:760px){.rh{grid-template-columns:100px minmax(0,1fr) 64px}.rh .tb,.rh .when{display:none}.hist{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Verifier</h1>
+  <select id="proj" aria-label="Project"></select>
+  <span class="chip" id="git"></span>
+  <span class="grow"></span>
+  <span class="chip" id="spend"></span>
+</header>
+<div class="banner bad" id="down" hidden>Verifier has stopped. Double-click <b>Start Verifier</b> in the Verifier folder to start it again; this page reconnects by itself.</div>
+<div id="problems"></div>
+
+<section id="summary" hidden>
+  <div class="bar" id="bar" role="img"></div>
+  <div class="flt" id="flt" role="group" aria-label="Filter by status"></div>
+
+  <div class="tools">
+    <div class="runs">
+      <button id="runall" class="pri">Run all</button>
+      <button id="runfail">Run failed</button>
+      <button id="stop" hidden>Stop</button>
+      <span class="chip" id="eta"></span>
+      <div class="incs">
+        <label class="inc" id="incbox" hidden>
+          <input type="checkbox" id="inc">
+          <span><b>Include agentic tests</b> <span id="incinfo"></span></span>
+        </label>
+        <label class="inc" id="slowbox" hidden>
+          <input type="checkbox" id="incslow">
+          <span><b>Include slow tests</b> <span id="slowinfo"></span></span>
+        </label>
+      </div>
+    </div>
+    <div class="opts">
+      <input type="search" id="q" placeholder="Search tests" aria-label="Search tests">
+      <span class="chip">Group by</span>
+      <span class="seg" role="group" aria-label="Group by">
+        <button id="g-area" aria-pressed="true">Area</button><button id="g-type" aria-pressed="false">Type</button>
+      </span>
+    </div>
+  </div>
+</section>
+
+<main id="main"></main>
+</div>
+<script>
+const TOKEN="__TOKEN__";
+const TYPES={
+  assert:{label:"Assert",blurb:"A property that must hold. Fast and free."},
+  regression:{label:"Regression",blurb:"Output compared with the last git commit or a saved baseline."},
+  external:{label:"External",blurb:"Output checked against an independent trusted tool or published values."},
+  agentic:{label:"Agentic",blurb:"An AI drives the tool and judges it. Slow, and it costs money."}};
+const TYPE_ORDER=["assert","regression","external","agentic"], DEFAULT_AGENTIC_USD=0.5;
+const ls=(k,d)=>{try{return localStorage.getItem("verifier."+k)??d}catch{return d}}, setls=(k,v)=>{try{localStorage.setItem("verifier."+k,v)}catch{}};
+
+let project=location.hash.slice(1)&&decodeURIComponent(location.hash.slice(1)), state=null, last="", projects=[];
+let groupBy=ls("groupBy","area"), incAgent=ls("incAgent","0")==="1", incSlow=ls("incSlow","0")==="1", statusFilter="all", query="";
+const open=new Set(), tab={}, shut=new Set(), srcCache={};
+
+const $=id=>document.getElementById(id);
+const h=(tag,attrs={},...kids)=>{const e=document.createElement(tag);
+  for(const[k,v]of Object.entries(attrs)){if(v==null)continue;if(k.startsWith("on"))e[k]=v;else if(k==="class")e.className=v;else e.setAttribute(k,v)}
+  for(const c of kids.flat())if(c!=null)e.append(c);return e};
+async function api(path,body){
+  const r=await fetch(path,{method:body?"POST":"GET",headers:{"X-Verifier-Token":TOKEN,
+    ...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
+  if(r.status===403){   // Verifier was restarted: this page holds an old token, so load a fresh page once
+    let again=false;try{again=!sessionStorage.getItem("verifier.reloaded");sessionStorage.setItem("verifier.reloaded","1")}catch{}
+    if(again)location.reload();throw new Error("Verifier was restarted; reload this page.")}
+  try{sessionStorage.removeItem("verifier.reloaded")}catch{}
+  return r.json()}
+const ago=t=>{if(!t)return"never run";const s=(Date.now()/1000-t)|0;
+  return s<60?s+"s ago":s<3600?(s/60|0)+"m ago":s<86400?(s/3600|0)+"h ago":(s/86400|0)+"d ago"};
+const usd=n=>"$"+n.toFixed(n<10?2:0), plural=(n,w)=>n+" "+w+(n===1?"":"s");
+const mins=s=>s<90?Math.max(1,Math.round(s))+" s":Math.round(s/60)+" min";
+const typeOf=t=>t.type||"assert", isAg=t=>typeOf(t)==="agentic";
+const included=t=>(incAgent||!isAg(t))&&(incSlow||!t.slow);
+const areaName=s=>/^(ui|ux|ai|api|cli|db|io|sdk|css|qa|3d)$/i.test(s)?s.toUpperCase():s[0].toUpperCase()+s.slice(1);
+const caseName=id=>{const i=id.indexOf("::");return i<0?id.split(/[\\/]/).pop():id.slice(id.slice(0,i).search(/[^\\/]*$/))};
+
+function statusOf(id){
+  const b=state.busy;
+  if(b.running&&b.running[0]===project&&b.running[1]===id)return"running";
+  if(b.queued.some(q=>q[0]===project&&q[1]===id))return"queued";
+  return(state.results[id]||{}).status||"never";
+}
+function shown(t){const s=statusOf(t.id);return t.known_issue&&(s==="fail"||s==="error")?"known":s}
+const SYM={pass:"✓ ",fail:"✕ ",error:"! ",skip:"– ",never:"○ ",running:"● ",queued:"… ",known:"◆ "};
+const LABEL={never:"not run",known:"known issue"};
+
+/* cost estimate for a set of agentic tests: last measured cost, else the test's own estimate, else a rough default */
+function estimate(ts){
+  let total=0,measured=0,own=0,guess=0,secs=0,timed=0;
+  for(const t of ts){const r=state.results[t.id];
+    if(r&&r.cost!=null){total+=r.cost;measured++}
+    else if(t.est_cost_usd!=null){total+=t.est_cost_usd;own++}
+    else{total+=DEFAULT_AGENTIC_USD;guess++}
+    if(r&&r.dur){secs+=r.dur;timed++}}
+  const parts=[];if(measured)parts.push(measured+" from the last run");if(own)parts.push(own+" estimated");if(guess)parts.push(guess+" rough guess");
+  return{usd:total,note:parts.join(", "),mins:timed===ts.length&&timed?Math.max(1,Math.round(secs/60)):null};
+}
+function seconds(ts){let s=0,known=0;for(const t of ts){const r=state.results[t.id];const d=r&&r.dur||t.est_seconds;if(d){s+=d;known++}}
+  return known?s*ts.length/known:null}
+/* flaky: the last runs on the same test source both passed and failed */
+function flaky(t){const hist=(state.results[t.id]||{}).hist||[], src=state.hashes[t.id];
+  const same=hist.filter(x=>!src||!x.src||x.src===src).slice(-6).map(x=>x.s);
+  return same.includes("pass")&&same.includes("fail")}
+
+const run=(ids,opts)=>api("/api/run",{p:project,ids,opts}).then(poll);
+const stop=ids=>api("/api/cancel",{p:project,ids}).then(poll);
+function start(ids,opts){   // asks first when AI tests would be started
+  const ag=state.manifest.tests.filter(t=>ids.includes(t.id)&&isAg(t)&&!(opts&&opts.snapshot));
+  if(ag.length){const e=estimate(ag);
+    if(!confirm(`This starts ${plural(ag.length,"agentic test")}. An AI runs them and it costs money.\n\nEstimated cost: about ${usd(e.usd)}${e.note?" ("+e.note+")":""}${e.mins?"\nEstimated time: about "+e.mins+" min":""}\n\nContinue?`))return}
+  run(ids,opts)}
+
+async function poll(){
+  if(!project)return;
+  const s=await api("/api/state?p="+encodeURIComponent(project)), sig=JSON.stringify(s);
+  if(sig!==last){last=sig;state=s;draw()}
+}
+function draw(){   // rebuilds the page, keeping keyboard focus and the place in an open output
+  const at=document.activeElement&&document.activeElement.dataset.k, scroll={};
+  document.querySelectorAll("pre[data-k]").forEach(e=>scroll[e.dataset.k]=[e.scrollTop,e.scrollLeft]);
+  render();
+  document.querySelectorAll("pre[data-k]").forEach(e=>{const s=scroll[e.dataset.k];if(s)[e.scrollTop,e.scrollLeft]=s});
+  if(at){const e=document.querySelector(`[data-k="${CSS.escape(at)}"]`);if(e)e.focus({preventScroll:true})}
+}
+const busyNow=()=>state&&!state.error&&(state.busy.running||state.busy.queued.length);
+let tick=0;
+async function loop(){   // fast while something runs, slow when idle, paused in a hidden tab
+  if(!document.hidden){try{if(!project||tick++%5===0)await loadProjects();await poll();$("down").hidden=true}catch(e){if(e instanceof TypeError)$("down").hidden=false}}
+  setTimeout(loop,busyNow()?1000:$("down").hidden?6000:3000);
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll().catch(()=>{})});
+
+async function loadProjects(){   // also picks up projects added or removed while the page is open
+  const list=await api("/api/projects");
+  if(JSON.stringify(list)===JSON.stringify(projects)&&(project||!list.length&&$("proj").hidden))return;
+  projects=list;const sel=$("proj"), before=project;
+  sel.replaceChildren(...projects.map(p=>h("option",{value:p.name},p.name+(p.missing?" (folder missing)":""))));
+  if(!projects.some(p=>p.name===project))project=(projects.find(p=>!p.missing)||projects[0]||{}).name||null;
+  sel.hidden=!project;
+  if(project)sel.value=project;
+  if(project!==before){last="";open.clear()}
+  if(!project){state=null;$("summary").hidden=true;$("problems").replaceChildren();$("git").textContent=$("spend").textContent="";
+    $("main").replaceChildren(h("div",{class:"empty"},
+      "No projects yet. Open your AI coding assistant in the Verifier folder and say: ",h("b",{},"Set up Verifier for"),
+      " followed by your project's folder."))}
+}
+
+/* ---------- render ---------- */
+function matches(t){
+  const st=shown(t);
+  if(statusFilter!=="all"&&st!==statusFilter&&!(statusFilter==="running"&&st==="queued"))return false;
+  if(!query)return true;
+  return[t.title,t.id,t.description,t.summary,t.group,typeOf(t),t.known_issue].join(" ").toLowerCase().includes(query);
+}
+
+function renderProblems(){
+  const p=state.problems||{errors:[],warnings:[]}, box=$("problems");
+  if(!p.errors.length){box.replaceChildren();return}
+  box.replaceChildren(h("div",{class:"banner bad"},"verifier.json has problems, so some tests cannot run:",
+    h("ul",{},p.errors.map(e=>h("li",{},e))),
+    p.warnings.length?h("details",{},h("summary",{},plural(p.warnings.length,"note")),h("ul",{},p.warnings.map(w=>h("li",{},w)))):null,
+    h("div",{class:"meta"},"Ask your AI assistant to fix them, or run ",h("code",{},"python app/server.py check "+project),".")));
+}
+
+function render(){
+  const main=$("main");
+  if(state.error){$("summary").hidden=true;$("problems").replaceChildren();$("git").textContent="";$("spend").textContent="";
+    main.replaceChildren(h("div",{class:"empty"},state.error));return}
+  const tests=state.manifest.tests, g=state.git, y=scrollY;
+  $("git").textContent=g?`commit ${g.sha}${g.dirty?" + uncommitted changes":""}`:"not a git repo";
+  $("spend").textContent=state.spent?"AI spend so far: "+usd(state.spent):"";
+  renderProblems();
+  $("summary").hidden=!tests.length;
+  if(!tests.length){main.replaceChildren(h("div",{class:"empty"},"This project has no tests in verifier.json yet."));return}
+
+  const by={};tests.forEach(t=>{const s=shown(t);by[s]=(by[s]||0)+1});
+  const running=(by.running||0)+(by.queued||0);
+  $("bar").replaceChildren(...[["pass",by.pass],["fail",by.fail],["known",by.known],["error",by.error],["skip",by.skip],["running",running],["never",by.never]]
+    .filter(([,n])=>n).map(([k,n])=>h("i",{style:`flex:${n};background:var(--${k==="running"?"run":k})`,title:`${n} ${LABEL[k]||k}`})));
+  $("bar").setAttribute("aria-label",`${by.pass||0} of ${tests.length} passing`);
+  const chips=[["all","All",tests.length],["pass","Pass",by.pass],["fail","Fail",by.fail],["known","Known issue",by.known],["error","Error",by.error],
+    ["skip","Skipped",by.skip],["running","Running",running],["never","Not run",by.never]].filter(([k,,n])=>k==="all"||n||statusFilter===k);
+  $("flt").replaceChildren(...chips.map(([k,l,n])=>h("button",{class:"fb","aria-pressed":String(statusFilter===k),
+    "data-k":"f:"+k,onclick:()=>{statusFilter=k;draw()}},l,h("span",{class:"n"},n||0))));
+
+  // run controls
+  const ag=tests.filter(isAg), slow=tests.filter(t=>t.slow), runnable=tests.filter(included);
+  const bad=tests.filter(t=>["fail","error","known"].includes(shown(t))&&included(t));
+  $("runall").textContent=`Run all (${runnable.length})`;
+  $("runall").disabled=!!running||!runnable.length;
+  $("runall").onclick=()=>start(runnable.map(t=>t.id));
+  const secs=seconds(runnable);$("eta").textContent=secs&&!running?"about "+mins(secs):"";
+  $("runfail").textContent=bad.length?`Run failed (${bad.length})`:"Run failed";
+  $("runfail").disabled=!!running||!bad.length;
+  $("runfail").onclick=()=>start(bad.map(t=>t.id));
+  $("stop").hidden=!running;$("stop").onclick=()=>stop(tests.map(t=>t.id));
+  $("incbox").hidden=!ag.length;$("inc").checked=incAgent;
+  if(ag.length){const e=estimate(ag);
+    $("incinfo").textContent=`(${plural(ag.length,"test")}, about ${usd(e.usd)}${e.mins?", about "+e.mins+" min":""}) `+
+      (incAgent?"Included in Run all.":"Skipped by Run all. Costs money.");
+    $("incinfo").title=e.note}
+  $("slowbox").hidden=!slow.length;$("incslow").checked=incSlow;
+  if(slow.length){const s=seconds(slow);$("slowinfo").textContent=`(${plural(slow.length,"test")}${s?", about "+mins(s):""}) `+
+    (incSlow?"Included in Run all.":"Skipped by Run all.")}
+  $("g-area").setAttribute("aria-pressed",String(groupBy==="area"));
+  $("g-type").setAttribute("aria-pressed",String(groupBy==="type"));
+
+  // groups
+  const groups=new Map();
+  tests.filter(matches).forEach(t=>{const k=groupBy==="type"?typeOf(t):(t.group||"other");if(!groups.has(k))groups.set(k,[]);groups.get(k).push(t)});
+  let entries=[...groups.entries()];
+  if(groupBy==="type")entries.sort((a,b)=>TYPE_ORDER.indexOf(a[0])-TYPE_ORDER.indexOf(b[0]));
+  if(!entries.length){main.replaceChildren(h("div",{class:"empty"},"No tests match the current filter."));scrollTo(0,y);return}
+  main.replaceChildren(...entries.map(([name,ts])=>{
+    const key=groupBy+":"+name, closed=shut.has(key), all=tests.filter(t=>(groupBy==="type"?typeOf(t):(t.group||"other"))===name);
+    const pass=all.filter(t=>statusOf(t.id)==="pass").length;
+    const toRun=all.filter(t=>(incAgent||!isAg(t)||(groupBy==="type"&&name==="agentic"))&&(incSlow||!t.slow)), skipped=all.length-toRun.length;
+    const label=groupBy==="type"&&TYPES[name]?TYPES[name].label:areaName(name);
+    return h("section",{class:"group"},
+      h("div",{class:"gh",onclick:()=>{closed?shut.delete(key):shut.add(key);draw()}},
+        h("span",{"aria-hidden":"true"},closed?"▸":"▾"),h("h2",{},h("button",{class:"link","aria-expanded":String(!closed),"data-k":"g:"+key},label)),
+        groupBy==="type"&&TYPES[name]?h("span",{class:"blurb"},TYPES[name].blurb):null,
+        h("span",{class:"grow"}),h("span",{class:"n"},`${pass}/${all.length} passing`),
+        h("button",{disabled:!toRun.length||running?"":null,title:skipped?`${plural(skipped,"test")} left out (agentic or slow); tick the boxes above to include them`:"",
+          onclick:e=>{e.stopPropagation();start(toRun.map(t=>t.id))}},"Run group")),
+      closed?null:ts.map(row));
+  }));
+  scrollTo(0,y);
+}
+
+function row(t){
+  const s=shown(t), r=state.results[t.id], isOpen=open.has(t.id), type=typeOf(t);
+  const old=r&&r.git&&state.git&&r.git.sha!==state.git.sha, hist=(r&&r.hist)||[];
+  const fixedKnown=t.known_issue&&statusOf(t.id)==="pass";
+  const head=h("div",{class:"rh",onclick:()=>{isOpen?open.delete(t.id):open.add(t.id);draw()}},
+    h("span",{class:"pill "+s},SYM[s]+(LABEL[s]||s)),
+    h("div",{},h("button",{class:"title link","aria-expanded":String(isOpen),"data-k":"t:"+t.id},t.title||t.id,
+        t.slow?h("span",{class:"tag slow",title:"Left out of Run all unless 'Include slow tests' is ticked"},"slow"):null,
+        flaky(t)?h("span",{class:"tag",title:"Passed and failed on the same test code in recent runs"},"flaky?"):null,
+        fixedKnown?h("span",{class:"tag",title:"Marked as a known issue, but it passes now"},"known issue passes now"):null),
+      h("div",{class:"id"},t.id+(groupBy==="type"?"  ·  "+(t.group||"other"):""),
+        hist.length>1?h("span",{class:"hist",title:"Recent runs, oldest first"},hist.map(x=>h("i",{class:x.s,title:`${x.s} · ${ago(x.at)}`}))):null)),
+    h("span",{class:"tb "+type},(TYPES[type]||{label:type}).label),
+    h("span",{class:"when"},r?[ago(r.at)+" · "+r.dur+"s"+(r.cost!=null?" · "+usd(r.cost):""),
+      old?h("div",{class:"old"},"older commit"):null]:"never run"),
+    ["running","queued"].includes(statusOf(t.id))
+      ?h("button",{"data-k":"r:"+t.id,onclick:e=>{e.stopPropagation();stop([t.id])}},"Stop")
+      :h("button",{"data-k":"r:"+t.id,onclick:e=>{e.stopPropagation();start([t.id])}},"Run"));
+  if(!isOpen)return h("div",{class:"row"},head);
+  const names=["summary","source","output"].concat(r&&r.shots&&r.shots.length?["screenshots"]:[]);
+  const cur=names.includes(tab[t.id])?tab[t.id]:"summary", body=h("div",{});
+  const tabs=h("div",{class:"tabs"},...names.map(n=>h("button",{class:cur===n?"on":"","aria-pressed":String(cur===n),"data-k":n+":"+t.id,
+    onclick:()=>{tab[t.id]=n;draw()}},n[0].toUpperCase()+n.slice(1))));
+  if(cur==="summary"){
+    if(t.description)body.append(h("p",{class:"desc"},t.description));
+    body.append(h("p",{class:"summary"},t.summary||"No summary yet. Ask your AI assistant to write one."));
+    if(fixedKnown)body.append(h("p",{class:"note loud"},"This was marked as a known issue, but it passes now. If the bug is fixed, remove ",
+      h("code",{},"known_issue")," from this test so a new failure is noticed."));
+    else if(t.known_issue)body.append(h("p",{class:"note"},"Known issue: "+t.known_issue));
+    if(state.stale.includes(t.id))body.append(h("p",{class:"note"},
+      "The source changed after this summary was written. Ask your AI assistant to refresh it."));
+    if(isAg(t)){const e=estimate([t]);body.append(h("p",{class:"note"},
+      `Agentic: an AI runs this test and it costs money. Estimated about ${usd(e.usd)} per run (${e.note}).`))}
+    body.append(h("p",{class:"meta"},"Command: ",h("code",{},Array.isArray(t.run)?t.run.join(" "):t.run)));
+  }else if(cur==="output"){
+    if(r){
+      const c=r.cases, busy=!!busyNow();
+      if(r.partial)body.append(h("p",{class:"note"},`Only the ${plural(r.partial,"failed case")} from the run before were re-run; the other cases were not run again.`));
+      if(r.cached)body.append(h("p",{class:"note"},"Not re-run: nothing it reads changed since it last passed, so nothing was spent.",
+        h("button",{class:"small",disabled:busy?"":null,onclick:()=>start([t.id],{force:true})},"Run again anyway")));
+      if(c)body.append(h("div",{class:"cases"},c.failed?`${c.failed} of ${c.total} cases failed`+(c.skipped?`, ${c.skipped} skipped`:"")+":":
+        `All ${c.total-c.skipped} cases passed`+(c.skipped?`, ${c.skipped} skipped`:"")+".",
+        c.failed?h("ul",{},c.failed_ids.slice(0,30).map(i=>h("li",{},caseName(i)))):null,
+        c.failed&&c.rerun?h("button",{class:"small",disabled:busy?"":null,onclick:()=>start([t.id],{cases:true})},`Re-run only the ${plural(c.failed,"failed case")}`):null));
+      if(type==="regression"&&/no baseline yet|saved baseline/.test(r.out||"")){
+        const first=/no baseline yet/.test(r.out||"");
+        body.append(h("p",{class:"note"},first?"There is nothing to compare with yet. Keep today's output as the reference?":
+          "This compares with a saved baseline. If the change is intended, keep today's output as the new reference.",
+          h("button",{class:"small",disabled:busy?"":null,onclick:()=>{if(confirm("Save today's output as the baseline? Later runs will be compared with it."))run([t.id],{snapshot:true})}},
+            first?"Save baseline":"Accept as new baseline")))}
+      body.append(h("pre",{class:"code","data-k":"out:"+t.id},r.out||"(no output)"));
+      body.append(h("p",{class:"meta"},`${ago(r.at)} · exit ${r.code??"-"}`+
+        (r.cost!=null?` · cost ${usd(r.cost)}`:"")+
+        (r.git?` · commit ${r.git.sha}${r.git.dirty?" (uncommitted changes)":""}`:"")));
+    }else body.append(h("p",{class:"desc"},"Not run yet."));
+  }else if(cur==="screenshots"){
+    body.append(h("div",{class:"shots"},r.shots.map(f=>{const u=`/api/shot?p=${encodeURIComponent(project)}&f=${encodeURIComponent(f)}&t=${TOKEN}&v=${r.at}`;
+      return h("a",{href:u,target:"_blank",rel:"noopener"},h("img",{src:u,alt:f,loading:"lazy"}),f.split("/").pop())})));
+    body.append(h("p",{class:"meta"},"Pictures this test saved or showed to the AI on its last run. Click one to open it full size."));
+  }else{
+    const pre=h("pre",{class:"code"},"Loading...");body.append(pre,h("p",{class:"meta"},t.file||"(no file)"));
+    const key=project+"/"+t.id+"/"+state.hashes[t.id], show=d=>pre.replaceChildren(...(d.error?[d.error]:
+      d.text.split("\n").flatMap((l,i)=>[h("span",{class:"ln"},i+1),l+"\n"])));
+    if(srcCache[key])show(srcCache[key]);
+    else api(`/api/source?p=${encodeURIComponent(project)}&id=${encodeURIComponent(t.id)}`).then(d=>{
+      if(!d.error)srcCache[key]=d;show(d)}).catch(()=>{});
+  }
+  return h("div",{class:"row"},head,h("div",{class:"detail"},tabs,body));
+}
+
+$("inc").onchange=e=>{incAgent=e.target.checked;setls("incAgent",incAgent?"1":"0");render()};
+$("incslow").onchange=e=>{incSlow=e.target.checked;setls("incSlow",incSlow?"1":"0");render()};
+$("g-area").onclick=()=>{groupBy="area";setls("groupBy",groupBy);render()};
+$("g-type").onclick=()=>{groupBy="type";setls("groupBy",groupBy);render()};
+$("q").oninput=e=>{query=e.target.value.trim().toLowerCase();if(state)render()};
+$("proj").onchange=e=>{project=e.target.value;location.hash=encodeURIComponent(project);last="";open.clear();statusFilter="all";poll()};
+if(location.protocol==="file:"){$("proj").hidden=true;$("main").replaceChildren(h("div",{class:"empty"},
+  "This page needs Verifier running. Double-click ",h("b",{},"Start Verifier")," in the Verifier folder."))}
+else loop();
+</script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+{
+  "name": "verifier",
+  "tests": [
+    {
+      "id": "unit",
+      "group": "backend",
+      "type": "assert",
+      "title": "Kit unit tests",
+      "summary": "The standard-library unit tests of the server: pass/fail/error/skip statuses, Stop, cost capture and the spend total, the {py}/{venv}/{root} placeholders, list commands with spaces, per-case results and failed-case re-runs that never go green for a case that did not run, processes left behind, exit codes, the spend cap, malformed manifests and specs, JUnit reports, screenshot capture, history, concurrent writes, manifest validation, init/define/finish/run-all, known issues, the port rules (never another program's port, never shared, reuse of a running board), token and host checks, and that pictures and sources stay inside the project.",
+      "file": "app/tests/test_verifier.py",
+      "run": "{py} -m unittest discover -s app/tests",
+      "timeout": 120,
+      "summary_of": "cec3cbb066"
+    },
+    {
+      "id": "vkit",
+      "group": "backend",
+      "type": "assert",
+      "title": "Helpers other projects rely on",
+      "summary": "The helpers project tests rely on, each run the way a project would: skip/need, JSON parsing, Node helpers, work_copy never deletes through a link, the pytest wrapper's exit codes, per-case reports and failed-case selection, regression against a commit and against a saved baseline, the write guard, camera-style EXIF photos, the fake web service, fake claude and throwaway git repos, the AI judge's limits, strict grading, caching and the pictures it reports.",
+      "file": "_verify/test_vkit.py",
+      "run": "{py} -m vkit.pt _verify/test_vkit.py",
+      "timeout": 300,
+      "summary_of": "d27ed840d2"
+    },
+    {
+      "id": "board",
+      "group": "ui",
+      "type": "assert",
+      "title": "The board in a browser",
+      "summary": "lists tests, Run all excludes AI, Stop, outputs/source/summary tabs, filters, search, grouping, AI cost confirmation, stale summary note, phone width, host and token checks",
+      "file": "_verify/test_board.py",
+      "run": "{py} -m vkit.pt _verify/test_board.py",
+      "timeout": 300,
+      "summary_of": "39787c6fd1"
+    },
+    {
+      "id": "ui_helpers",
+      "group": "ui",
+      "type": "assert",
+      "title": "Browser helpers",
+      "summary": "The browser helpers: free and busy ports, the static server, starting an app server and killing its whole process tree, crash and timeout messages, page error/blank canvas/overflow checks, offline mode, screenshots saved to the project wherever the test runs, and picture baselines (skip without one, save on request, fail with a diff image when the picture changes).",
+      "file": "_verify/test_ui_helpers.py",
+      "run": "{py} -m vkit.pt _verify/test_ui_helpers.py",
+      "timeout": 300,
+      "summary_of": "b4aedc6a5b"
+    },
+    {
+      "id": "board_features",
+      "group": "ui",
+      "type": "assert",
+      "title": "Board features in a browser",
+      "summary": "known issues (amber, loud when they pass), slow tests left out of Run all, per-case results and re-running only the failed cases, the Screenshots tab, flaky marks from history, Save baseline then comparing with it, cached AI verdicts with 'Run again anyway', the spend total, manifest problems and a missing project folder, keyboard use, and a board opened before the first project is set up",
+      "file": "_verify/test_board_features.py",
+      "run": "{py} -m vkit.pt _verify/test_board_features.py",
+      "timeout": 300,
+      "summary_of": "31f5c6fc49"
+    },
+    {
+      "id": "launch",
+      "group": "setup",
+      "type": "assert",
+      "title": "Start Verifier, as a new user double-clicks it",
+      "summary": "Runs the real launcher for this platform against a throwaway Verifier home: the first start brings the board up, a second double-click finds the running board instead of starting another, a remembered port that another program now holds is left alone and a free one is used, the address is kept between starts, and with no Python on the PATH the launcher says what to install. Also checks the launchers' line endings, which break cmd or sh when wrong.",
+      "file": "_verify/test_launch.py",
+      "run": "{py} -m vkit.pt _verify/test_launch.py",
+      "timeout": 300,
+      "summary_of": "94f3fea953"
+    },
+    {
+      "id": "docs",
+      "group": "setup",
+      "type": "assert",
+      "title": "Instructions match the code",
+      "summary": "Parses AGENTS.md and README.md and checks them against the code: every command exists and is documented, the verifier.json key table matches what the validator accepts, every vkit helper named exists, the launchers named are real, the human instructions stay one short paragraph, CLAUDE.md and GEMINI.md lead to AGENTS.md, and nothing mentions the retired SETUP.md.",
+      "file": "_verify/test_docs.py",
+      "run": "{py} -m vkit.pt _verify/test_docs.py",
+      "timeout": 120,
+      "summary_of": "709a84d201"
+    },
+    {
+      "id": "regression",
+      "group": "backend",
+      "type": "regression",
+      "title": "CLI behaviour vs last commit",
+      "summary": "statuses, exit codes, default run lines, cost capture and file list on a fixed made-up project",
+      "file": "_verify/probe.py",
+      "run": "{py} -m vkit.regress _verify/probe.py",
+      "timeout": 300,
+      "summary_of": "de481cc615"
+    },
+    {
+      "id": "ai_docs",
+      "group": "ai",
+      "type": "agentic",
+      "title": "AI checks screenshots and docs",
+      "summary": "An AI looks at the board's screenshots (desktop after a run, phone width) and reads README, AGENTS.md and the code, checking that the board reads clearly and that every command and helper the instructions name exists.",
+      "file": "_verify/agentic.py",
+      "run": "{py} _verify/agentic.py",
+      "timeout": 300,
+      "est_cost_usd": 0.08,
+      "summary_of": "96fd00892c"
+    }
+  ]
+}

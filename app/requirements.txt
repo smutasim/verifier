@@ -1,0 +1,6 @@
+# The shared test environment (~/.verifier/env). Created by: python app/server.py env
+# The board itself needs none of these; only the tests and the vkit helpers do.
+# Add project-specific packages with: python app/server.py env install PKG ...
+pytest>=7.4
+playwright>=1.40
+pillow>=10.0
